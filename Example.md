@@ -30,7 +30,7 @@
       }
     }'
     ```
-* 查询索引
+* 查询索引是否创建
     ```
     curl -XGET http://localhost:9200/agent_metric_test/_mapping
     ```
@@ -46,4 +46,65 @@
       <version>1.0.1.RELEASE</version>
     </dependency>
     ```
+* 配置ES Client 并设置 Bean
+    ```
+    @Configuration
+    public class EsClientConfig {
+    
+        @Value("${spring.es.url:http://localhost:9200}")
+        private String esUrl;
+    
+        @Value("${spring.es.user:user}")
+        private String esUser;
+    
+        @Value("${spring.es.password:pwd}")
+        private String esPwd;
+    
+        @Bean
+        public EsClient esClient() {
+            return EsClientFactory.builder()
+                    .baseUrl(esUrl)
+                    .authorizationProvider(new AuthorizationProvider() {
+                        @Override
+                        public String getAuthorization() {
+                            String auth = new String(Base64.encodeBase64((esUser + ":" + esPwd).getBytes()));
+                            return "Basic " + auth;
+                        }
+    
+                        @Override
+                        public boolean refreshToken() {
+                            return false;
+                        }
+                    }).build().newEsClientV2();
+        }
+    }
 
+    @Bean
+    public AbstractCube EsBaseCube() {
+        String tableName = "agent_metric_test";
+        AbstractCube cube =
+                new EsCube(tableName)
+                        .dimension(new Dimension("ip", new Column("ip", "ip")))
+                        .dimension(new Dimension("port", "port"))
+                        .dimension(new Dimension("@timestamp", new Column("@timestamp", "timestamp")))
+                        .measure(new Measure("bytes_received_sum", new Column[]{new Column("mysql.status.global.bytes_received", "bytes_received", "sum")}))
+                        .measure(new Measure("bytes_sent_avg", new Column[]{new Column("mysql.status.global.bytes_sent", "bytes_sent", "avg")}))
+                        .measure(new Measure("com_delete_max", new Column[]{new Column("mysql.status.global.com_delete", "com_delete", "max")}))
+                        .measure(new Measure("com_insert_min", new Column[]{new Column("mysql.status.global.com_insert", "com_insert", "min")}));
+        CubeRegistry.registry(tableName.toUpperCase(), cube);
+        cube.setCubeName("ES");
+        return cube;
+    }
+    ```
+* 配置Controller
+    ```
+    @RequestMapping("/{indexName}/cube")
+    public ResponseWrapper<List<?>> queryEsByCube(@PathVariable String indexName, @RequestBody Query query) {
+        String cubeKey = indexName.toUpperCase();
+        AbstractCube cube = CubeRegistry.get(cubeKey);
+        if (Objects.isNull(cube)) {
+            throw CommonException.asException(ResultEnum.BLANK, "数据源");
+        }
+        return ResponseWrapper.success(EsUtils.flatMap(cube.query(query)));
+    }
+    ```
