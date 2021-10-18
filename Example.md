@@ -8,6 +8,10 @@
     curl -H "Content-Type: application/json" -XPUT http://localhost:9200/agent_metric_test -d '{
       "mappings": {
         "properties": {
+          "@timestamp" : {
+            "type" : "date",
+            "format" : "yyyy-MM-dd HH:mm:ss.SSS"
+          },
           "type": {
             "type": "keyword"
           },
