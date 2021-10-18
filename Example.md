@@ -123,4 +123,5 @@
         "orders":["@timestamp"]
     }'
     ```
-* 开启你的query-engine之旅吧（）
+* 开启你的 query-engine 之旅
+[简易语法](https://github.com/luons/query-engine/wiki/Engine-Grammar)
