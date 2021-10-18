@@ -18,6 +18,9 @@
           "ip": {
             "type": "keyword"
           },
+          "port": {
+            "type": "integer"
+          },
           "service_type": {
             "type": "keyword"
           }
