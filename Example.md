@@ -25,6 +25,8 @@
             "type": "keyword"
           }
         }
+      },"aliases": {
+        "agent_metric_test":{}
       }
     }'
     ```
