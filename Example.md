@@ -108,3 +108,19 @@
         return ResponseWrapper.success(EsUtils.flatMap(cube.query(query)));
     }
     ```
+* 测试访问
+    ```
+    curl -XPOST -H 'Content-Type: application/json' 'http://localhost:8080/es/query/agent_metric_test/cube' -d '{
+        "fields": ["@timestamp","ip","mysql.status.global.innodb_data_read"],
+        "filterGroup": {
+            "connector": "AND",
+            "filterList": [{
+                "name": "ip",
+                "operator": "EQ",
+                "value": "10.10.10.1"
+            }]
+        },
+        "orders":["@timestamp"]
+    }'
+    ```
+* 开启你的query-engine之旅吧（）
